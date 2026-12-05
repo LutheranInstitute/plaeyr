@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plæyr 0.4.1 · the æ player</title>
+<meta name="theme-color" content="#05070a">
+<style>
+  :root{--bg:#07080b;--panel:#0e1117;--line:#202636;--ink:#e8ecf4;--dim:#8791a8;--orange:#ff8a00;--green:#00ff9d;--warn:#ffcc4d;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{color-scheme:dark}
+  body{background:radial-gradient(ellipse at top,#121722 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:16px 14px 48px}
+  main{max-width:640px;margin:0 auto;display:grid;gap:12px}
+  h1{font-size:1.2rem}
+  .sub{color:var(--dim);font-size:.82rem}
+  .view{position:relative;background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:1/1}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,select,input{font:inherit;color:var(--ink)}
+  button,select,.file{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:.85rem;display:inline-flex;align-items:center}
+  button:hover,.file:hover{border-color:var(--orange);color:var(--orange)}
+  button.primary{background:var(--orange);color:#111;border-color:var(--orange);font-weight:700;min-width:84px;justify-content:center}
+  button.primary:hover{filter:brightness(1.1);color:#111}
+  select{background:#0a0d13}
+  input[type=range]{flex:1;min-width:140px;min-height:44px;accent-color:var(--orange)}
+  input[type=url]{flex:1;min-width:180px;min-height:44px;background:#0a0d13;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.85rem}
+  .file input{display:none}
+  button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,.file:focus-within{outline:2px solid var(--orange);outline-offset:2px}
+  .tag{display:inline-block;font-size:.7rem;padding:2px 10px;border-radius:99px;border:1px solid;letter-spacing:.04em}
+  .tag.wasm{color:var(--green);border-color:var(--green)}
+  .tag.js{color:var(--warn);border-color:var(--warn)}
+  .stats,.time{font-family:var(--mono);font-size:.78rem;color:var(--dim)}
+  .note{font-size:.76rem;color:var(--dim)}
+  .note.warn{color:var(--warn)}
+  label{font-size:.82rem;color:var(--dim)}
+  .ver{font-size:.75rem;color:var(--orange);font-family:var(--mono);vertical-align:middle}
+  .receipt{font-family:var(--mono);font-size:.72rem;color:var(--dim);word-break:break-all;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#0a0d13}
+  .receipt b{color:var(--green);font-weight:600}
+  #verd.ok{border-color:#1f7a4a;color:#9be7b8} #verd.bad{border-color:#8a2f2f;color:#ffb4b4}
+  .cart{display:flex;flex-direction:column;gap:6px} .carth{font-family:var(--mono);font-size:.75rem;color:var(--dim)}
+  #cart button.on{outline:2px solid var(--green)}
+  .osw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0a0d13}
+  .osw b{color:var(--green);font-family:var(--mono);font-size:.82rem;margin-right:auto}
+  .osw a{color:var(--ink);text-decoration:none;border:1px solid var(--green);border-radius:10px;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
+  .osw a:hover{background:var(--green);color:#111}
+  /* 0.4.1 · modern skin (CSS only; engine untouched) */
+  body{background:#05070a;font-family:"Inter",system-ui,-apple-system,"SF Pro Text",sans-serif;padding:24px 16px 64px;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:-20% -10% auto;height:70vh;background:radial-gradient(40% 50% at 25% 30%,rgba(0,255,157,.16),transparent 70%),radial-gradient(35% 45% at 80% 20%,rgba(255,138,0,.14),transparent 70%);filter:blur(30px);z-index:-1;animation:drift 18s ease-in-out infinite alternate}
+  @keyframes drift{to{transform:translate3d(0,4vh,0) scale(1.08)}}
+  main{max-width:680px;gap:14px}
+  header{padding:8px 2px 4px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .orb{width:18px;height:18px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green),0 0 32px rgba(0,255,157,.5);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 6px var(--green),0 0 18px rgba(0,255,157,.3)}}
+  h1{font-size:clamp(2.2rem,8vw,3.2rem);line-height:1;font-weight:800;letter-spacing:-.04em;background:linear-gradient(100deg,#fff 10%,var(--green) 55%,var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ver{font-size:.75rem;padding:3px 10px;border:1px solid rgba(255,138,0,.5);border-radius:99px;background:rgba(255,138,0,.08)}
+  .sub{font-size:.9rem;margin-top:8px;max-width:52ch}
+  .view{border:1px solid rgba(255,255,255,.08);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(0,255,157,.06),0 0 60px -10px rgba(0,255,157,.25)}
+  .row,.cart,.osw{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .row:has(#engine){background:none;border:0;padding:0 2px;backdrop-filter:none}
+  button,select,.file{border-color:rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.03);transition:transform .12s,border-color .2s,color .2s,background .2s}
+  button:active{transform:scale(.97)}
+  button.primary{border-radius:12px;box-shadow:0 8px 24px -8px rgba(255,138,0,.7)}
+  input[type=url]{border-radius:12px;border-color:rgba(255,255,255,.1)}
+  .osw a{border-radius:12px;font-weight:600;transition:transform .12s,background .2s,color .2s}
+  .osw a:first-of-type{border-color:var(--warn)} .osw a:first-of-type:hover{background:var(--warn)}
+  .osw a:active{transform:scale(.97)}
+  .receipt{border-radius:14px;background:rgba(0,0,0,.35)}
+  #cart button{border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span class="orb"></span><h1>Plæyr</h1><span class="ver">0.4.1</span></div>
+    <p class="sub">The decoder hands each frame to Rust. Rust draws every pixel you see. Drag to tilt the screen.</p>
+  </header>
+
+  <nav class="osw" aria-label="#opensourceware">
+    <b>#opensourceware</b>
+    <a href="https://huggingface.co/spaces/CommandPrompt/plaeyr" target="_top" rel="noopener">★ Star <span id="likes"></span></a>
+    <a href="https://huggingface.co/spaces/CommandPrompt/plaeyr?duplicate=true" target="_top" rel="noopener">⑂ Fork · tu propio Plæyr</a>
+  </nav>
+  <script>fetch("https://huggingface.co/api/spaces/CommandPrompt/plaeyr").then(r=>r.json()).then(d=>{if(typeof d.likes==="number")document.getElementById("likes").textContent="· "+d.likes}).catch(()=>{})</script>
+
+  <div class="row">
+    <span id="engine" class="tag js">LOADING…</span>
+    <span class="stats" id="stats"></span>
+  </div>
+
+  <div class="view">
+    <canvas id="cv" tabindex="0" aria-label="Plæyr viewport. Drag to tilt, Space to play or pause, arrows to seek."></canvas>
+    <video id="vid" playsinline muted loop preload="auto" crossorigin="anonymous"></video>
+  </div>
+
+  <div class="row">
+    <button class="primary" id="play">Play</button>
+    <button id="mute">Unmute</button>
+    <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Seek">
+    <span class="time" id="time">0:00 / 0:00</span>
+  </div>
+
+  <div class="row">
+    <select id="mode" aria-label="View">
+      <option value="0" selected>3D screen</option>
+      <option value="1">Flat</option>
+    </select>
+    <button id="reset">Reset view</button>
+    <button id="png">Save PNG</button>
+    <select id="res" aria-label="Resolution">
+      <option value="240">240 px</option>
+      <option value="480" selected>480 px</option>
+      <option value="720">720 px</option>
+    </select>
+    <select id="tq" aria-label="Video texture">
+      <option value="0" selected>tex auto</option>
+      <option value="160">tex 160</option>
+      <option value="320">tex 320</option>
+      <option value="640">tex 640</option>
+      <option value="960">tex 960</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label class="file">Open video<input type="file" id="file" accept="video/*"></label>
+    <input type="url" id="url" placeholder="https://… .mp4 (needs CORS)" aria-label="Video URL">
+    <button id="load">Load URL</button>
+  </div>
+
+  <div class="row">
+    <label for="spd">Sway</label>
+    <input type="range" id="spd" min="0" max="4" step="0.1" value="1">
+  </div>
+
+  <div class="receipt" id="rcpt" hidden></div>
+  <div class="receipt" id="verd" hidden></div>
+  <div class="cart"><div class="carth">æ:///motion-pictures · cartelera <span id="cartn"></span></div><div class="row" id="cart"></div></div>
+  <div class="row"><button id="saveR" hidden>Save receipt</button></div>
+  <p class="note" id="msg"></p>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const vid = $('vid');
+  const grab = document.createElement('canvas');
+  const gctx = grab.getContext('2d', { willReadFrequently: true });
+
+  let wasm = null, wasmBytes = 0, wasmSha = '', size = 480, texMax = 320, texAuto = true, avgMs = 0, lastTune = 0;
+  let path = 'canvas', receipt = null;
+  let tw = 0, th = 0, vptr = 0, lastT = -1, tainted = false, objectUrl = null;
+  let a = 0, yaw = 0, pitch = 0, speed = 1, mode = 0, seeking = false;
+  let last = performance.now(), fpsT = last, frames = 0, fps = 0, ms = 0;
+
+  const fmt = s => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const say = (t, warn) => { const m = $('msg'); m.textContent = t; m.className = warn ? 'note warn' : 'note'; };
+
+  function setSize(n) {
+    size = n; cv.width = n; cv.height = n;
+    if (wasm) wasm.ptr = wasm.exports.init(n, n);
+  }
+
+  // Size the texture to the video's aspect, capped at texMax on the long side.
+  function setTex() {
+    if (!vid.videoWidth || !vid.videoHeight) return;
+    const k = Math.min(1, texMax / Math.max(vid.videoWidth, vid.videoHeight));
+    tw = Math.max(2, Math.round(vid.videoWidth * k));
+    th = Math.max(2, Math.round(vid.videoHeight * k));
+    grab.width = tw; grab.height = th;
+    if (wasm) vptr = wasm.exports.video_buf(tw, th);
+    lastT = -1;
+  }
+
+  // Copy the current video frame into Rust's buffer.
+  // Fast path: createImageBitmap scales on the GPU side, VideoFrame.copyTo
+  // writes straight into WASM memory. Fallback: canvas getImageData.
+  let busy = false;
+  async function uploadFast() {
+    busy = true;
+    try {
+      const bmp = await createImageBitmap(vid, { resizeWidth: tw, resizeHeight: th, resizeQuality: 'medium' });
+      const vf = new VideoFrame(bmp, { timestamp: 0 });
+      const fmt = vf.format;
+      if (fmt === 'RGBA' || fmt === 'RGBX' || fmt === 'BGRA' || fmt === 'BGRX') {
+        wasm.exports.video_bgra(fmt.startsWith('BGR') ? 1 : 0);
+        await vf.copyTo(new Uint8Array(wasm.exports.memory.buffer, vptr, tw * th * 4));
+      } else { path = 'canvas'; }
+      vf.close(); bmp.close();
+    } catch (e) { path = 'canvas'; }
+    busy = false;
+  }
+  function upload() {
+    if (!wasm || !tw || tainted || vid.readyState < 2) return;
+    if (vid.currentTime === lastT && vid.paused) return;
+    lastT = vid.currentTime;
+    if (path === 'videoframe') { if (!busy) uploadFast(); return; }
+    wasm.exports.video_bgra(0);
+    gctx.drawImage(vid, 0, 0, tw, th);
+    let img;
+    try { img = gctx.getImageData(0, 0, tw, th); }
+    catch (e) {
+      tainted = true;
+      say('This video\'s server blocks pixel access (no CORS), so Rust can\'t read its frames. Open a local file or use a URL that sends Access-Control-Allow-Origin.', true);
+      return;
+    }
+    new Uint8Array(wasm.exports.memory.buffer, vptr, tw * th * 4).set(img.data);
+  }
+
+  // Auto quality: keep the Rust render near 6 ms by stepping the texture.
+  const STEPS = [160, 240, 320, 480, 640, 960];
+  function tune(now) {
+    if (!texAuto || !tw || now - lastTune < 1500) return;
+    lastTune = now;
+    const i = STEPS.indexOf(texMax);
+    if (avgMs > 9 && i > 0) { texMax = STEPS[i - 1]; setTex(); }
+    else if (avgMs < 4 && i < STEPS.length - 1 && Math.max(vid.videoWidth, vid.videoHeight) > texMax) { texMax = STEPS[i + 1]; setTex(); }
+  }
+
+  const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+  async function sha256(buf) { return hex(await crypto.subtle.digest('SHA-256', buf)); }
+  function showReceipt() {
+    if (!receipt) return;
+    receipt.width = vid.videoWidth; receipt.height = vid.videoHeight;
+    receipt.duration_s = isFinite(vid.duration) ? +vid.duration.toFixed(3) : null;
+    $('rcpt').hidden = false; $('saveR').hidden = false;
+    $('rcpt').innerHTML = `receipt · <b>${receipt.file}</b> · ${(receipt.bytes / 1048576).toFixed(2)} MB<br>sha256 <b>${receipt.sha256}</b><br>played by plaeyr.wasm ${receipt.player_sha256.slice(0, 16)}…`;
+  }
+  async function makeReceipt(buf, name) {
+    receipt = { plaeyr: '0.4.0', file: name, bytes: buf.byteLength, sha256: await sha256(buf), player_sha256: wasmSha, opened_at: new Date().toISOString() };
+    showReceipt();
+    verify(receipt, name);
+  }
+
+  // 0.4: every receipt is checked against its film's ledger on Hugging Face.
+  const HF = 'https://huggingface.co/CommandPrompt/';
+  const filmUrl = n => `${HF}motion-pictures-${n}.llm/resolve/main/film${n}.mp4`;
+  const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : (v && typeof v === 'object') ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+  const enc = new TextEncoder();
+  let current = '';
+  async function verify(r, name) {
+    const v = $('verd'); v.hidden = true; v.className = 'receipt';
+    const m = /film(\d+)\.mp4/.exec(name) || /motion-pictures-(\d+)\.llm/.exec(current);
+    if (!m) return;
+    const n = m[1];
+    try {
+      const txt = await (await fetch(`${HF}motion-pictures-${n}.llm/resolve/main/ledger.jsonl`)).text();
+      const L = txt.split('\n').filter(Boolean).map(JSON.parse);
+      let ok = 0, prev = 'GENESIS';
+      for (const x of L) { const { hash, ...o } = x; if (hash === await sha256(enc.encode(canon(o))) && x.prev === prev) ok++; prev = hash; }
+      const p = L.find(x => x.type === 'LLM://PROPOSE' && x.output_sha256 === r.sha256);
+      const seal = p && L.find(x => x.type === 'LLM://SEAL' && x.seals === p.hash);
+      const sealed = L.filter(x => x.type === 'LLM://PROPOSE' && L.some(y => y.type === 'LLM://SEAL' && y.seals === x.hash)).map(x => x.output_sha256);
+      r.ledger = { film: +n, chain: `${ok}/${L.length}`, sealed: !!seal };
+      v.hidden = false;
+      if (seal && ok === L.length) { v.className = 'receipt ok'; v.innerHTML = `✓ película ${n}: coincide con el sello de HUMAN://ROOT («${seal.principal_words}»)<br>cadena verificada ${ok}/${L.length} · Muchos agentes. Un principal.`; }
+      else { v.className = 'receipt bad'; v.innerHTML = `✗ película ${n}: este archivo no es el sellado${sealed[0] ? ' (' + sealed[0].slice(0, 12) + '…)' : ''}<br>cadena ${ok}/${L.length} · ábrelo desde Hugging Face para ver el original`; }
+    } catch (e) { v.hidden = false; v.className = 'receipt bad'; v.textContent = '✗ no se pudo leer el ledger de la película ' + n; }
+  }
+  function openFilm(n) {
+    current = `motion-pictures-${n}.llm`;
+    const u = filmUrl(n);
+    loadSrc(u, 'film' + n + '.mp4'); vid.play().catch(() => {});
+    receipt = null; $('rcpt').hidden = true; $('saveR').hidden = true;
+    fetch(u).then(r => r.arrayBuffer()).then(b => makeReceipt(b, 'film' + n + '.mp4')).catch(() => {});
+    document.querySelectorAll('#cart button').forEach(b => b.classList.toggle('on', b.dataset.n === String(n)));
+  }
+  // The cartelera is derived from the Hub, never hand-written: every CommandPrompt/motion-pictures-N.llm.
+  function cartelera() {
+    fetch('https://huggingface.co/api/models?author=CommandPrompt&search=motion-pictures').then(r => r.json()).then(list => {
+      const films = list.map(x => /motion-pictures-(\d+)\.llm$/.exec(x.id)).filter(Boolean).map(m => +m[1]).sort((a, b) => a - b);
+      $('cartn').textContent = '· ' + films.length + ' en el Hub';
+      films.forEach(n => {
+        const b = document.createElement('button'); b.dataset.n = n; b.textContent = '🎬 ' + n; b.onclick = () => openFilm(n);
+        $('cart').appendChild(b);
+        fetch(`${HF}motion-pictures-${n}.llm/resolve/main/README.md`).then(r => r.text()).then(t => {
+          const h = (t.split('\n').find(l => l.startsWith('# ')) || '').split(' · ').slice(1).join(' · ');
+          if (h) b.textContent = '🎬 ' + n + ' · ' + h;
+        }).catch(() => {});
+      });
+      const q = new URLSearchParams(location.search).get('v');
+      document.querySelectorAll('#cart button').forEach(b => b.classList.toggle('on', b.dataset.n === q));
+    }).catch(() => { $('cartn').textContent = '· no se pudo leer el Hub'; });
+  }
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    a += dt * speed * Math.PI * 2 / 6;
+    const t0 = performance.now();
+    const progress = vid.duration ? vid.currentTime / vid.duration : 0;
+    if (wasm) {
+      upload();
+      wasm.exports.render(a, yaw, pitch, mode, progress, vid.paused ? 0 : 1);
+      const data = new Uint8ClampedArray(wasm.exports.memory.buffer, wasm.ptr, size * size * 4);
+      ctx.putImageData(new ImageData(data, size, size), 0, 0);
+    } else {
+      // Fallback: no Rust, so just letterbox the video with canvas.
+      ctx.fillStyle = '#0a0e14'; ctx.fillRect(0, 0, size, size);
+      if (vid.videoWidth) {
+        const k = Math.min(size / vid.videoWidth, size / vid.videoHeight);
+        const w = vid.videoWidth * k, h = vid.videoHeight * k;
+        ctx.drawImage(vid, (size - w) / 2, (size - h) / 2, w, h);
+      }
+    }
+    ms = performance.now() - t0;
+    avgMs = avgMs * 0.9 + ms * 0.1;
+    tune(now);
+    frames++;
+    if (now - fpsT >= 500) { fps = Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now; }
+    $('stats').textContent = `${size}×${size} · ${fps} fps · ${ms.toFixed(2)} ms` + (tw ? ` · tex ${tw}×${th}${texAuto ? ' auto' : ''} · ${path}` : '') + (wasm ? ` · ${(wasmBytes / 1024).toFixed(1)} KB wasm` : '');
+    if (!seeking && vid.duration) $('seek').value = Math.round(progress * 1000);
+    $('time').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`;
+    requestAnimationFrame(frame);
+  }
+
+  function loadSrc(src, label) {
+    tainted = false; tw = th = 0;
+    if (wasm) wasm.exports.video_clear();
+    vid.src = src;
+    vid.load();
+    say('Loading ' + label + '…');
+  }
+
+  vid.addEventListener('loadedmetadata', () => { setTex(); showReceipt(); say(`Playing ${vid.videoWidth}×${vid.videoHeight}. Rust samples each frame onto the screen.`); });
+  vid.addEventListener('error', () => say('Couldn\'t load that video. Try an MP4 (H.264) or WebM.', true));
+  vid.addEventListener('play', () => $('play').textContent = 'Pause');
+  vid.addEventListener('pause', () => $('play').textContent = 'Play');
+
+  const toggle = () => { vid.paused ? vid.play().catch(e => say('Tap Play to start (' + e.message + ').', true)) : vid.pause(); };
+  $('play').onclick = toggle;
+  $('mute').onclick = () => { vid.muted = !vid.muted; $('mute').textContent = vid.muted ? 'Unmute' : 'Mute'; };
+  $('seek').addEventListener('input', e => { seeking = true; if (vid.duration) vid.currentTime = vid.duration * e.target.value / 1000; });
+  $('seek').addEventListener('change', () => { seeking = false; });
+  $('mode').addEventListener('change', e => { mode = parseInt(e.target.value, 10); });
+  $('reset').onclick = () => { yaw = 0; pitch = 0; };
+  $('spd').addEventListener('input', e => { speed = parseFloat(e.target.value); });
+  $('res').addEventListener('change', e => setSize(parseInt(e.target.value, 10)));
+  $('tq').addEventListener('change', e => { const v = parseInt(e.target.value, 10); texAuto = v === 0; texMax = texAuto ? 320 : v; setTex(); });
+  $('file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(f);
+    loadSrc(objectUrl, f.name);
+    vid.play().catch(() => {});
+    f.arrayBuffer().then(b => makeReceipt(b, f.name));
+  });
+  $('load').onclick = () => {
+    const u = $('url').value.trim(); if (!u) return;
+    loadSrc(u, u); vid.play().catch(() => {});
+    receipt = null; $('rcpt').hidden = true; $('saveR').hidden = true;
+    fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => makeReceipt(b, u.split('/').pop() || u)).catch(() => {});
+  };
+  $('saveR').onclick = () => {
+    const b = new Blob([JSON.stringify(receipt, null, 2) + '\n'], { type: 'application/json' });
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(b); l.download = (receipt.file || 'video') + '.plaeyr-receipt.json'; l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 1000);
+  };
+
+  let drag = null;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); drag = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    yaw += (e.clientX - drag[0]) * 0.01;
+    pitch -= (e.clientY - drag[1]) * 0.01;
+    drag = [e.clientX, e.clientY];
+  });
+  const end = () => { drag = null; };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  document.addEventListener('keydown', e => {
+    if (/^(BUTTON|INPUT|SELECT)$/.test(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.code === 'ArrowRight') vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 5);
+    if (e.code === 'ArrowLeft') vid.currentTime = Math.max(0, vid.currentTime - 5);
+  });
+  $('png').onclick = () => cv.toBlob(b => {
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(b); l.download = 'plaeyr-frame.png'; l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 1000);
+  });
+
+  async function boot() {
+    const tag = $('engine');
+    try {
+      const res = await fetch('plaeyr.wasm');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const bytes = await res.arrayBuffer();
+      wasmBytes = bytes.byteLength;
+      wasmSha = await sha256(bytes);
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      if (instance.exports.version() < 3) throw new Error('plaeyr.wasm is older than 0.3; rebuild');
+      wasm = { exports: instance.exports, ptr: 0 };
+      if (typeof VideoFrame === 'function' && typeof createImageBitmap === 'function') path = 'videoframe';
+      tag.textContent = 'PLÆYR · RUST · WASM'; tag.className = 'tag wasm';
+    } catch (e) {
+      tag.textContent = 'JS FALLBACK'; tag.className = 'tag js';
+      say('Could not load plaeyr.wasm (' + e.message + '). Showing the video with plain canvas. Build the module and serve this folder over http.', true);
+    }
+    setSize(size);
+    if (wasm && new URLSearchParams(location.search).has('ae')) {
+      // æ-space: the 53 public surfaces of Yæl's atlas orbit the screen, coloured by authority.
+      fetch('https://huggingface.co/CommandPrompt/aespace-mujoco/resolve/main/ae-atlas.json').then(r => r.json()).then(j => {
+        const A = j.addresses || [];
+        const k = ['x', 'y', 'z'].map(c => { const v = A.map(p => +p[c] || 0); const lo = Math.min(...v), hi = Math.max(...v); return [(lo + hi) / 2, (hi - lo) / 2 || 1]; });
+        const ptr = wasm.exports.atlas_buf(A.length);
+        const f = new Float32Array(wasm.exports.memory.buffer, ptr, A.length * 4);
+        A.forEach((p, i) => { ['x', 'y', 'z'].forEach((c, d) => f[i * 4 + d] = 1.6 * ((+p[c] || 0) - k[d][0]) / k[d][1]); f[i * 4 + 3] = +p.a || 0; });
+        say('æ-space: ' + A.length + ' superficies del atlas de Yæl');
+      }).catch(() => say('æ-space: no se pudo leer el atlas', true));
+    }
+    const qv = new URLSearchParams(location.search).get('v');
+    cartelera();
+    if (qv && /^\d+$/.test(qv)) openFilm(qv);
+    else {
+      const start = qv && /^https:\/\//.test(qv) ? qv : 'sample.mp4';
+      current = start;
+      loadSrc(start, start.split('/').pop());
+      vid.play().catch(() => {});
+      fetch(start).then(r => r.arrayBuffer()).then(b => makeReceipt(b, start.split('/').pop().split('?')[0])).catch(() => {});
+    }
+    requestAnimationFrame(frame);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
